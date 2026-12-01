@@ -29,6 +29,7 @@ interface ChannelRow {
   is_live: boolean;
   comments_enabled: boolean;
   status: string;
+  channel_number?: number | null;
   created_at?: string;
 }
 
@@ -149,13 +150,40 @@ export default function AdminChannelsPage() {
     const { data, error } = await supabase
       .from("channels")
       .select("*")
+      .order("channel_number", { ascending: true, nullsFirst: false })
       .order("created_at", { ascending: true });
 
     if (error) {
       setErrorMsg(error.message);
       return;
     }
-    setChannels((data as ChannelRow[]) || []);
+    const sorted = ((data as ChannelRow[]) || []).slice().sort((a, b) => {
+      const na = a.channel_number ?? 999999;
+      const nb = b.channel_number ?? 999999;
+      if (na !== nb) return na - nb;
+      return String(a.created_at || "").localeCompare(String(b.created_at || ""));
+    });
+    setChannels(sorted);
+  };
+
+  const handleChannelNumberSave = async (ch: ChannelRow, rawVal: string) => {
+    const parsed = parseInt(rawVal, 10);
+    if (Number.isNaN(parsed) || parsed < 1) {
+      setErrorMsg("Channel number must be 1 or higher.");
+      return;
+    }
+    setErrorMsg(null);
+    setMessage(null);
+    const { error } = await supabase
+      .from("channels")
+      .update({ channel_number: parsed })
+      .eq("id", ch.id);
+    if (error) {
+      setErrorMsg(error.message);
+      return;
+    }
+    setMessage(`Set "${ch.channel_name || ch.station_name}" to Channel #${parsed}.`);
+    await loadChannels();
   };
 
   const loadAds = async () => {
@@ -982,8 +1010,26 @@ export default function AdminChannelsPage() {
             <tbody className="divide-y divide-zinc-800/70">
               {channels.map((ch, idx) => (
                 <tr key={ch.id} className="hover:bg-zinc-800/30">
-                  <td className="py-3 pr-4 font-mono text-xs text-emerald-400 font-bold">
-                    {idx + 1}
+                  <td className="py-3 pr-4 font-mono text-xs">
+                    <input
+                      type="number"
+                      min={1}
+                      defaultValue={ch.channel_number ?? idx + 1}
+                      key={`${ch.id}-${ch.channel_number ?? idx + 1}`}
+                      onBlur={(e) => {
+                        const currentNum = ch.channel_number ?? idx + 1;
+                        if (String(currentNum) !== e.target.value.trim()) {
+                          void handleChannelNumberSave(ch, e.target.value);
+                        }
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") {
+                          e.currentTarget.blur();
+                        }
+                      }}
+                      aria-label={`Channel number for ${ch.channel_name || ch.station_name}`}
+                      className="w-16 rounded border border-zinc-700 bg-zinc-950 px-2 py-1 text-emerald-400 font-bold focus:border-emerald-500 focus:outline-none"
+                    />
                   </td>
                   <td className="py-3 pr-4">
                     <div className="flex items-center gap-3">

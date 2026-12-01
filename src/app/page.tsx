@@ -121,10 +121,17 @@ const loadInitial = async () => {
     .from("channels")
     .select("*")
     .eq("status", "active")
+    .order("channel_number", { ascending: true, nullsFirst: false })
     .order("created_at", { ascending: true });
 
   if (chData && chData.length > 0) {
-    setChannels(chData as Channel[]);
+    const sortedCh = (chData as Channel[]).slice().sort((a, b) => {
+      const na = (a as Channel & { channel_number?: number | null }).channel_number ?? 999999;
+      const nb = (b as Channel & { channel_number?: number | null }).channel_number ?? 999999;
+      if (na !== nb) return na - nb;
+      return 0;
+    });
+    setChannels(sortedCh);
   }
 
   const { data: adData } = await supabase
