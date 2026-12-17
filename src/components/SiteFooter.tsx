@@ -46,11 +46,6 @@ export function SiteFooter() {
                   Contact &amp; Support
                 </Link>
               </li>
-              <li>
-                <Link href="/admin" className="hover:text-white transition-colors">
-                  Admin Console
-                </Link>
-              </li>
             </ul>
           </div>
 
@@ -107,7 +102,7 @@ export function SiteFooter() {
             &copy; 2026 LivingTV (livingtelevision.ng). All
             rights reserved.
           </p>
-          <p className="font-medium text-zinc-300">Chingo — Creator of LivingTV</p>
+          <p className="font-medium text-zinc-300">Chingo</p>
         </div>
       </div>
     </footer>
