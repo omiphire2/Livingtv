@@ -1,38 +1,91 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 
-export const metadata = {
+export const metadata: Metadata = {
   title: "Terms of Service | LivingTV",
-  description: "Terms of Service, content guidelines, and DMCA policy for LivingTV.",
+  description:
+    "IPTV channel listing rules, copyright compliance, stream disputes, and creator/ad payouts on LivingTV.",
 };
 
 export default function TermsPage() {
   return (
-    <main className="min-h-screen bg-zinc-950 text-zinc-100 px-4 py-10 max-w-3xl mx-auto space-y-6">
-      <Link href="/" className="text-sm text-emerald-400 hover:underline">← Back to LivingTV</Link>
-      <h1 className="text-3xl font-bold">Terms of Service</h1>
-      <p className="text-xs text-zinc-400">Last updated: November 2026</p>
-      <h2 className="text-xl font-semibold">1. Acceptance of Terms</h2>
-      <p className="text-zinc-300 leading-relaxed">
-        By accessing or streaming on LivingTV, you agree to comply with these Terms of Service and all applicable
-        copyright and broadcast laws.
-      </p>
-      <h2 className="text-xl font-semibold">2. Broadcaster Responsibilities &amp; Copyright</h2>
-      <p className="text-zinc-300 leading-relaxed">
-        Broadcasters are strictly prohibited from streaming unauthorized copyrighted television feeds, pirated sports
-        events, or unlawful material. Every streamer warrants that they hold full rights and licenses for all content
-        transmitted through their channel.
-      </p>
-      <h2 className="text-xl font-semibold">3. Creator Monetization</h2>
-      <p className="text-zinc-300 leading-relaxed">
-        Eligible channels earn a 40% share of verified ad revenue attributed to their channel impressions, subject to
-        traffic validity checks and a $100.00 USD minimum payout threshold.
-      </p>
-      <h2 className="text-xl font-semibold">4. DMCA &amp; Takedown Requests</h2>
-      <p className="text-zinc-300 leading-relaxed">
-        Copyright holders may submit takedown notices at any time via our{" "}
-        <Link href="/contact" className="text-emerald-400 hover:underline">Contact page</Link>. Verified infringing
-        streams are removed promptly.
-      </p>
+    <main className="mx-auto w-full max-w-4xl flex-1 px-4 py-10 text-zinc-200 sm:px-6 lg:px-8">
+      <div className="mb-8 border-b border-zinc-800 pb-6">
+        <p className="text-xs font-semibold uppercase tracking-wider text-emerald-400">
+          Platform Rules
+        </p>
+        <h1 className="mt-2 text-3xl font-bold tracking-tight text-white">
+          Terms of Service &amp; IPTV Rules
+        </h1>
+        <p className="mt-2 text-sm text-zinc-400">
+          Applies to all viewers, creators, and broadcasters on
+          livingtelevision.ng
+        </p>
+      </div>
+
+      <div className="space-y-8 text-sm leading-7 text-zinc-300">
+        <section>
+          <h2 className="text-lg font-semibold text-white">
+            1. Channel Listings &amp; Rights Compliance
+          </h2>
+          <p className="mt-2">
+            Every channel, playlist entry, or live stream listed on LivingTV
+            must either be openly cleared for public distribution (such as
+            public/civic channels, open educational feeds, or Creative Commons
+            media) or submitted with valid rights/permission from the rights
+            holder.
+          </p>
+          <p className="mt-2">
+            Unauthorized restreams of commercial sports leagues, pay-TV
+            channels, copyrighted movies/series, or unverified third-party
+            home-video feeds are not permitted.
+          </p>
+        </section>
+
+        <section>
+          <h2 className="text-lg font-semibold text-white">
+            2. Broadcaster Responsibilities &amp; Stream Availability
+          </h2>
+          <p className="mt-2">
+            Creators and channel operators are solely responsible for the
+            legality, accuracy, and uptime of their stream URLs, schedules, and
+            metadata. Administrators may reorder channel numbers, pause feeds, or
+            remove channels that violate platform rules or fail health checks.
+          </p>
+        </section>
+
+        <section>
+          <h2 className="text-lg font-semibold text-white">
+            3. Copyright Notices &amp; Stream Disputes
+          </h2>
+          <p className="mt-2">
+            Rights holders or users may report infringing streams, broken feeds,
+            or role/account disputes through the{" "}
+            <Link
+              href="/contact"
+              className="text-emerald-400 underline hover:text-emerald-300"
+            >
+              Contact page
+            </Link>
+            . Reported streams may be temporarily disabled while reviewed, and
+            repeat infringers may have streaming or monetization privileges
+            revoked.
+          </p>
+        </section>
+
+        <section>
+          <h2 className="text-lg font-semibold text-white">
+            4. Monetization, Balances &amp; Payouts
+          </h2>
+          <p className="mt-2">
+            Where ad revenue sharing or creator balances apply, earnings depend
+            on valid, non-fraudulent viewer engagement, verified account status,
+            and applicable payment processor or platform rules. Invalid traffic,
+            artificial views/clicks, or policy violations can delay or forfeit
+            payout eligibility.
+          </p>
+        </section>
+      </div>
     </main>
   );
 }
