@@ -1,8 +1,14 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useRef } from "react";
 import { AdItem } from "@/lib/types";
 import { ExternalLink } from "lucide-react";
+
+declare global {
+  interface Window {
+    adsbygoogle?: Array<Record<string, unknown>>;
+  }
+}
 
 interface AdCodeSlotProps {
   ad: AdItem;
@@ -15,6 +21,16 @@ function isVideoUrl(url: string, kind?: string | null): boolean {
   if (kind === "video") return true;
   if (kind === "image") return false;
   return /\.(mp4|webm|ogg|mov)(\?|$)/i.test(url);
+}
+
+function isAdSenseSnippet(code: string): boolean {
+  return /adsbygoogle/i.test(code);
+}
+
+function sanitizeAdSenseHtml(code: string): string {
+  // Strip inline <script> tags so we only render the <ins class="adsbygoogle"> element in DOM
+  // and trigger window.adsbygoogle.push({}) cleanly after mount.
+  return code.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, "").trim();
 }
 
 function buildSrcDoc(ad: AdItem): string {
@@ -46,6 +62,63 @@ function buildSrcDoc(ad: AdItem): string {
   </head>
   <body>${snippet}</body>
 </html>`;
+}
+
+function AdSenseSlot({
+  ad,
+  height = 90,
+  fullScreen = false,
+  onInteract,
+}: AdCodeSlotProps) {
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const pushedRef = useRef(false);
+  const rawCode = ad.ad_code || "";
+  const cleanInsHtml = sanitizeAdSenseHtml(rawCode);
+
+  useEffect(() => {
+    pushedRef.current = false;
+  }, [ad.id, rawCode]);
+
+  useEffect(() => {
+    if (pushedRef.current || !cleanInsHtml) return;
+
+    const tryPush = () => {
+      if (pushedRef.current) return;
+      try {
+        window.adsbygoogle = window.adsbygoogle || [];
+        window.adsbygoogle.push({});
+        pushedRef.current = true;
+      } catch {
+        // Retry once adsbygoogle script finishes loading
+      }
+    };
+
+    tryPush();
+    const retryTimer = window.setTimeout(tryPush, 800);
+    return () => window.clearTimeout(retryTimer);
+  }, [cleanInsHtml]);
+
+  return (
+    <div
+      ref={containerRef}
+      onClick={() => onInteract?.()}
+      className={
+        fullScreen
+          ? "w-full h-full flex items-center justify-center overflow-hidden"
+          : "w-full overflow-hidden flex items-center justify-center"
+      }
+      style={fullScreen ? undefined : { minHeight: `${height}px` }}
+    >
+      {cleanInsHtml ? (
+        <div
+          className="w-full flex items-center justify-center"
+          dangerouslySetInnerHTML={{ __html: cleanInsHtml }}
+        />
+      ) : (
+        <div className="text-zinc-400 text-xs">Empty AdSense Slot</div>
+      )}
+    </div>
+  );
 }
 
 export default function AdCodeSlot({
@@ -114,11 +187,27 @@ export default function AdCodeSlot({
     );
   }
 
-  // Raw HTML/script/iframe ad code
+  // Google AdSense unit rendered directly in the main DOM
+  if (ad.ad_code && isAdSenseSnippet(ad.ad_code)) {
+    return (
+      <AdSenseSlot
+        ad={ad}
+        height={height}
+        fullScreen={fullScreen}
+        onInteract={onInteract}
+      />
+    );
+  }
+
+  // Raw HTML/script/iframe ad code for non-AdSense slots
   return (
     <div
       onClick={() => onInteract?.()}
-      className={fullScreen ? "w-full h-full flex items-center justify-center" : "w-full overflow-hidden"}
+      className={
+        fullScreen
+          ? "w-full h-full flex items-center justify-center"
+          : "w-full overflow-hidden"
+      }
     >
       <iframe
         title={ad.title}

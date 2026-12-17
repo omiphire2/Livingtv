@@ -107,7 +107,7 @@ export function SiteFooter() {
             &copy; 2026 LivingTV (livingtelevision.ng). All
             rights reserved.
           </p>
-          <p className="font-medium text-zinc-300">Created by Chingo</p>
+          <p className="font-medium text-zinc-300">Chingo — Creator of LivingTV</p>
         </div>
       </div>
     </footer>
