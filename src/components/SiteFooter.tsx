@@ -102,7 +102,7 @@ export function SiteFooter() {
             &copy; 2026 LivingTV (livingtelevision.ng). All
             rights reserved.
           </p>
-          <p className="font-medium text-zinc-300">Chingo</p>
+          <p className="font-semibold uppercase tracking-wide text-emerald-400 underline underline-offset-4">CHINGO</p>
         </div>
       </div>
     </footer>
