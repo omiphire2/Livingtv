@@ -1,3 +1,4 @@
+import { ChingoFooterMark } from '@/components/ChingoFooterMark';
 import Link from "next/link";
 
 const CATEGORIES = [
@@ -102,7 +103,7 @@ export function SiteFooter() {
             &copy; 2026 LivingTV (livingtelevision.ng). All
             rights reserved.
           </p>
-          <p className="font-semibold uppercase tracking-wide text-emerald-400 underline underline-offset-4">CHINGO</p>
+          <p className="font-semibold uppercase tracking-wide text-emerald-400 underline underline-offset-4"><ChingoFooterMark /></p>
         </div>
       </div>
     </footer>
