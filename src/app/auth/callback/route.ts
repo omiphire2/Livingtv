@@ -44,7 +44,17 @@ export async function GET(request: Request) {
         { onConflict: "id", ignoreDuplicates: true }
       );
 
-      return NextResponse.redirect(`${origin}${next}`);
+      const safeNext =
+        next.startsWith("/") && !next.startsWith("//") ? next : "/studio";
+      const forwardedHost = request.headers.get("x-forwarded-host");
+      const baseUrl =
+        process.env.NODE_ENV === "development"
+          ? origin
+          : forwardedHost
+            ? `https://${forwardedHost}`
+            : origin;
+
+      return NextResponse.redirect(new URL(safeNext, baseUrl));
     }
   }
 
