@@ -1,4 +1,5 @@
 "use client";
+import { AdminAccessPanel } from "@/components/AdminAccessPanel";
 
 import SupportChatPanel, { type StreamerThreadOption } from "@/components/SupportChatPanel";
 
@@ -676,6 +677,8 @@ export default function AdminChannelsPage() {
           + New Channel Form
         </button>
       </div>
+
+      <AdminAccessPanel />
 
       {!userId && (
         <div className="p-4 rounded-xl bg-amber-950/50 border border-amber-700 text-amber-200 text-sm flex items-center justify-between gap-4">
