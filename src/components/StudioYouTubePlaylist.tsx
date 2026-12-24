@@ -133,6 +133,44 @@ export default function StudioYouTubePlaylist({
     await loadQueue();
   };
 
+
+  const handleAddUpcomingOnly = async () => {
+    const cleanTitle = ytTitle.trim();
+    if (!cleanTitle) {
+      setMsg("Enter a program title to add to Upcoming Programs.");
+      return;
+    }
+    setBusy(true);
+    setMsg("");
+    const nextOrder = items.length > 0 ? Math.max(...items.map((i) => i.sort_order)) + 1 : 0;
+    const { error } = await supabase.from("channel_playlist_items").insert({
+      channel_id: channelId,
+      youtube_url: "",
+      youtube_id: "",
+      title: cleanTitle,
+      sort_order: nextOrder,
+      duration_sec: (() => {
+        const raw = durationInput.trim();
+        if (!raw) return null;
+        if (/^\d+$/.test(raw)) return Number(raw);
+        const parts = raw.split(":").map(Number);
+        if (parts.some((n) => Number.isNaN(n))) return null;
+        if (parts.length === 2) return parts[0] * 60 + parts[1];
+        if (parts.length === 3) return parts[0] * 3600 + parts[1] * 60 + parts[2];
+        return null;
+      })(),
+    });
+    setBusy(false);
+    if (error) {
+      setMsg(error.message);
+      return;
+    }
+    setYtTitle("");
+    setDurationInput("");
+    setMsg("Added upcoming program title.");
+    await loadQueue();
+  };
+
   const handleResetClock = async () => {
     setBusy(true);
     setMsg("");
