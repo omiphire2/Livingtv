@@ -648,16 +648,27 @@ export default function StreamerStudioPage() {
     setLoading(true);
     setStatusMsg("");
 
-    await supabase
+    const nowIso = new Date().toISOString();
+    const { error: trialErr } = await supabase
       .from("profiles")
       .update({
         is_verified_streamer: false,
         is_monetized: false,
         trial_used: true,
         trial_seconds_used: 0,
-        trial_started_at: new Date().toISOString(),
+        trial_started_at: nowIso,
       })
       .eq("id", userId);
+
+    if (trialErr) {
+      setStatusMsg(`Could not start trial: ${trialErr.message}`);
+      setLoading(false);
+      return;
+    }
+
+    if (typeof window !== "undefined") {
+      window.localStorage.setItem(`livingtv_trial_start_${userId}`, nowIso);
+    }
 
     if (!channel) {
       const { data: createdCh, error: chError } = await supabase
@@ -703,6 +714,7 @@ export default function StreamerStudioPage() {
             is_monetized: false,
             trial_used: true,
             trial_seconds_used: 0,
+            trial_started_at: nowIso,
           }
         : prev
     );
