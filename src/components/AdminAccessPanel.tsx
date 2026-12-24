@@ -66,7 +66,7 @@ export function AdminAccessPanel() {
     if (!res.ok) {
       setStatus(data.error || "Action failed.");
     } else {
-      setStatus("Saved.");
+      setStatus("Saved to Supabase profiles & grants.");
       if (email === emailInput.trim()) setEmailInput("");
       await loadData();
     }
