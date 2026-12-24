@@ -1,5 +1,6 @@
 "use client";
 import { AdminAccessPanel } from "@/components/AdminAccessPanel";
+import { syncAndGetEffectiveAccess } from "@/lib/access-grants";
 
 import SupportChatPanel, { type StreamerThreadOption } from "@/components/SupportChatPanel";
 
@@ -220,7 +221,15 @@ export default function AdminChannelsPage() {
         .select("role")
         .eq("id", uid)
         .maybeSingle();
-      setIsAdmin(profile?.role === "admin");
+      const {
+        data: { user: authUser },
+      } = await supabase.auth.getUser();
+      if (authUser?.id) {
+        const eff = await syncAndGetEffectiveAccess(supabase, authUser.id, authUser.email);
+        setIsAdmin(eff.isAdmin || profile?.role === "admin");
+      } else {
+        setIsAdmin(profile?.role === "admin");
+      }
     } else {
       setIsAdmin(false);
     }
