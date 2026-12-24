@@ -226,7 +226,15 @@ export default function AdminChannelsPage() {
       } = await supabase.auth.getUser();
       if (authUser?.id) {
         const eff = await syncAndGetEffectiveAccess(supabase, authUser.id, authUser.email);
-        setIsAdmin(eff.isAdmin || profile?.role === "admin");
+        let serverAdmin = false;
+        try {
+          const effRes = await fetch("/api/auth/effective-access", { cache: "no-store" });
+          if (effRes.ok) {
+            const effJson = await effRes.json();
+            serverAdmin = Boolean(effJson?.isAdmin);
+          }
+        } catch {}
+        setIsAdmin(eff.isAdmin || serverAdmin || profile?.role === "admin");
       } else {
         setIsAdmin(profile?.role === "admin");
       }

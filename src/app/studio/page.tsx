@@ -126,7 +126,15 @@ export default function StreamerStudioPage() {
         preProf?.role === "admin" ||
         Boolean(grantRow?.is_paid_tv) ||
         grantRow?.role === "admin" || userEmail === "honourmoses@gmail.com";
-      setHasVerifiedPayment(actuallyPaid);
+      let serverPaid = false;
+      try {
+        const effRes = await fetch("/api/auth/effective-access", { cache: "no-store" });
+        if (effRes.ok) {
+          const effJson = await effRes.json();
+          serverPaid = Boolean(effJson?.isPaidTv || effJson?.isAdmin);
+        }
+      } catch {}
+      setHasVerifiedPayment(actuallyPaid || serverPaid);
 
       const { data: prof } = await supabase
         .from("profiles")
