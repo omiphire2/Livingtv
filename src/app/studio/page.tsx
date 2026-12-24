@@ -102,7 +102,29 @@ export default function StreamerStudioPage() {
         .eq("status", "success")
         .limit(1);
 
-      const actuallyPaid = Boolean(paidTx && paidTx.length > 0);
+      const { data: preProf } = await supabase
+        .from("profiles")
+        .select("role, is_paid_tv, email")
+        .eq("id", uid)
+        .maybeSingle();
+
+      let grantRow: { role?: string | null; is_paid_tv?: boolean | null } | null = null;
+      const userEmail = (preProf?.email || "").trim().toLowerCase();
+      if (userEmail) {
+        const { data: g } = await supabase
+          .from("admin_access_grants")
+          .select("role, is_paid_tv")
+          .eq("email", userEmail)
+          .maybeSingle();
+        grantRow = g;
+      }
+
+      const actuallyPaid =
+        Boolean(paidTx && paidTx.length > 0) ||
+        Boolean(preProf?.is_paid_tv) ||
+        preProf?.role === "admin" ||
+        Boolean(grantRow?.is_paid_tv) ||
+        grantRow?.role === "admin";
       setHasVerifiedPayment(actuallyPaid);
 
       const { data: prof } = await supabase

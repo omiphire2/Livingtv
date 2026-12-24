@@ -54,14 +54,14 @@ export async function grantChannelActivation(params: {
 
   const { data: prof } = await supabaseAdmin
     .from("profiles")
-    .select("role")
+    .select("role, is_paid_tv, email")
     .eq("id", params.userId)
     .maybeSingle();
 
   const { error: profErr } = await supabaseAdmin
     .from("profiles")
     .update({
-      role: prof?.role === "admin" ? "admin" : "streamer",
+      role: (prof?.role === "admin" || Boolean(prof?.is_paid_tv)) ? "admin" : "streamer",
       is_verified_streamer: true,
       is_monetized: true,
     })
