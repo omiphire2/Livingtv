@@ -298,34 +298,72 @@ return (
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5 items-start">
           <section className="bg-zinc-900 border border-zinc-800 rounded-xl p-4 space-y-2.5">
-            <div className="flex items-center gap-2">
-              <CalendarClock className="w-4 h-4 text-emerald-400" />
-              <h2 className="text-sm font-semibold text-white">Upcoming Programs</h2>
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <CalendarClock className="w-4 h-4 text-emerald-400" />
+                <h2 className="text-sm font-semibold text-white">Upcoming Programs</h2>
+              </div>
+              {playlistItems.length > 0 && (
+                <span className="text-[11px] text-zinc-400">
+                  {playlistItems.length} in queue
+                </span>
+              )}
             </div>
-            {programs.length === 0 ? (
-              <p className="text-xs text-zinc-400 py-4">
-                No upcoming programs scheduled for {channel.channel_name} yet.
-              </p>
-            ) : (
-              <div className="space-y-2 max-h-[220px] overflow-y-auto pr-1">
-                {programs.map((prog) => (
-                  <div
-                    key={prog.id}
-                    className="bg-zinc-950 border border-zinc-800 rounded-lg p-2.5 text-xs"
-                  >
-                    <div className="font-semibold text-zinc-100">{prog.title}</div>
-                    {(prog.time_label || prog.starts_at) && (
-                      <div className="text-[11px] text-emerald-400 mt-0.5">
-                        {prog.time_label || prog.starts_at}
-                      </div>
-                    )}
-                    {prog.description && (
-                      <p className="text-zinc-400 mt-1">{prog.description}</p>
-                    )}
-                  </div>
-                ))}
+
+            {playlistItems.length > 0 && (
+              <div className="bg-emerald-950/40 border border-emerald-800/60 rounded-lg px-3 py-2 text-xs">
+                <span className="text-[10px] uppercase tracking-wider font-bold text-emerald-400">
+                  Now Playing
+                </span>
+                <div className="font-semibold text-white mt-0.5">
+                  {playlistItems[0]?.title || channel.channel_name}
+                </div>
               </div>
             )}
+
+            {(() => {
+              const queueUpcoming = playlistItems.slice(1).map((item, idx) => ({
+                id: item.id || `pl-${idx}`,
+                title: item.title || (item.youtube_id ? "Scheduled Program" : "Upcoming Program"),
+                time_label: item.duration_sec
+                  ? `${Math.floor(item.duration_sec / 60)}m ${String(item.duration_sec % 60).padStart(2, "0")}s`
+                  : item.youtube_id
+                    ? "Queued in loop"
+                    : "Upcoming",
+                starts_at: null as string | null,
+                description: item.youtube_id ? null : "Title-only upcoming program",
+              }));
+              const combined = [...programs, ...queueUpcoming];
+
+              if (combined.length === 0) {
+                return (
+                  <p className="text-xs text-zinc-400 py-4">
+                    No upcoming programs scheduled for {channel.channel_name} yet.
+                  </p>
+                );
+              }
+
+              return (
+                <div className="space-y-2 max-h-[240px] overflow-y-auto pr-1">
+                  {combined.map((prog) => (
+                    <div
+                      key={prog.id}
+                      className="bg-zinc-950 border border-zinc-800 rounded-lg p-2.5 text-xs"
+                    >
+                      <div className="font-semibold text-zinc-100">{prog.title}</div>
+                      {(prog.time_label || prog.starts_at) && (
+                        <div className="text-[11px] text-emerald-400 mt-0.5">
+                          {prog.time_label || prog.starts_at}
+                        </div>
+                      )}
+                      {prog.description && (
+                        <p className="text-zinc-400 mt-1">{prog.description}</p>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              );
+            })()}
           </section>
 
           <section className="[&>div]:!h-[240px]">
