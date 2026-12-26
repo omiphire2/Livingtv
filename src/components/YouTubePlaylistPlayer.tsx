@@ -111,6 +111,14 @@ function computeLiveSlot(
   return { index: 0, startSec: 0, isLiveClock: true };
 }
 
+function isLiveYouTubeItem(item?: PlaylistProgramItem | null): boolean {
+  if (!item) return false;
+  if (item.playback_mode === "live") return true;
+  const url = (item.youtube_url || "").toLowerCase();
+  if (url.includes("/live/") || url.includes("live=1")) return true;
+  return typeof item.duration_sec === "number" && item.duration_sec > 43200;
+}
+
 export default function YouTubePlaylistPlayer({
   items,
   channelName,
@@ -137,7 +145,7 @@ export default function YouTubePlaylistPlayer({
   startedAtRef.current = playlistStartedAt;
 
   const maybeSaveDuration = async (item: PlaylistProgramItem, target: YTPlayerInstance) => {
-    if (!item?.id || item.duration_sec || savedDurationIdsRef.current.has(item.id)) return;
+    if (!item?.id || item.duration_sec || isLiveYouTubeItem(item) || savedDurationIdsRef.current.has(item.id)) return;
     const dur = Math.floor(target.getDuration?.() || 0);
     if (dur > 0) {
       savedDurationIdsRef.current.add(item.id);
@@ -267,7 +275,7 @@ export default function YouTubePlaylistPlayer({
       const p = playerRef.current;
       if (!p?.getCurrentTime || !p?.seekTo || !p?.loadVideoById) return;
       const activeRow = itemsRef.current[indexRef.current] || itemsRef.current[0];
-      if (activeRow?.playback_mode === "live") return;
+      if (isLiveYouTubeItem(activeRow)) return;
       const slot = computeLiveSlot(itemsRef.current, startedAtRef.current);
       if (!slot.isLiveClock) return;
 
