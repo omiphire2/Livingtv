@@ -11,6 +11,7 @@ export interface PlaylistProgramItem {
   title?: string | null;
   sort_order: number;
   duration_sec?: number | null;
+  playback_mode?: string | null;
 }
 
 declare global {
@@ -147,6 +148,15 @@ export default function YouTubePlaylistPlayer({
     }
   };
 
+  const jumpToLiveEdge = () => {
+    const p = playerRef.current;
+    const dur = p?.getDuration?.() ?? 0;
+    if (p?.seekTo && dur > 0) {
+      p.seekTo(dur, true);
+      p.playVideo?.();
+    }
+  };
+
   const advanceToNext = () => {
     const len = itemsRef.current.length;
     if (len === 0) return;
@@ -222,11 +232,16 @@ export default function YouTubePlaylistPlayer({
               if (activeVideo) {
                 void maybeSaveDuration(activeVideo, event.target);
               }
-              if (!initialSeekDoneRef.current && currentSlot.isLiveClock && currentSlot.startSec > 0) {
+              if (!initialSeekDoneRef.current) {
                 initialSeekDoneRef.current = true;
-                const cur = event.target.getCurrentTime?.() ?? 0;
-                if (Math.abs(cur - currentSlot.startSec) > 2) {
-                  event.target.seekTo?.(currentSlot.startSec, true);
+                if (activeVideo?.playback_mode === "live") {
+                  const dur = event.target.getDuration?.() ?? 0;
+                  if (dur > 5) event.target.seekTo?.(dur, true);
+                } else if (currentSlot.isLiveClock && currentSlot.startSec > 0) {
+                  const cur = event.target.getCurrentTime?.() ?? 0;
+                  if (Math.abs(cur - currentSlot.startSec) > 2) {
+                    event.target.seekTo?.(currentSlot.startSec, true);
+                  }
                 }
               }
             }
@@ -251,6 +266,8 @@ export default function YouTubePlaylistPlayer({
     const timer = window.setInterval(() => {
       const p = playerRef.current;
       if (!p?.getCurrentTime || !p?.seekTo || !p?.loadVideoById) return;
+      const activeRow = itemsRef.current[indexRef.current] || itemsRef.current[0];
+      if (activeRow?.playback_mode === "live") return;
       const slot = computeLiveSlot(itemsRef.current, startedAtRef.current);
       if (!slot.isLiveClock) return;
 

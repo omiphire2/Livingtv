@@ -57,6 +57,7 @@ export default function StudioYouTubePlaylist({
   const [ytUrl, setYtUrl] = useState("");
   const [ytTitle, setYtTitle] = useState("");
   const [durationInput, setDurationInput] = useState("");
+  const [liveEdgeMode, setLiveEdgeMode] = useState(false);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
   const [copiedLink, setCopiedLink] = useState(false);
@@ -66,7 +67,7 @@ export default function StudioYouTubePlaylist({
     if (!channelId) return;
     const { data, error } = await supabase
       .from("channel_playlist_items")
-      .select("id, channel_id, youtube_url, youtube_id, title, sort_order, duration_sec")
+      .select("id, channel_id, youtube_url, youtube_id, title, sort_order, duration_sec, playback_mode")
       .eq("channel_id", channelId)
       .order("sort_order", { ascending: true })
       .order("created_at", { ascending: true });
@@ -118,6 +119,7 @@ export default function StudioYouTubePlaylist({
       title: ytTitle.trim() || null,
       sort_order: nextOrder,
       duration_sec: parsedDuration,
+      playback_mode: liveEdgeMode ? "live" : "loop",
     });
 
     setBusy(false);

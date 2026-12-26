@@ -75,7 +75,7 @@ const loadChannel = async () => {
 
     const { data: plData, error: plErr } = await supabase
       .from("channel_playlist_items")
-      .select("id, youtube_url, youtube_id, title, sort_order, duration_sec")
+      .select("id, youtube_url, youtube_id, title, sort_order, duration_sec, playback_mode")
       .eq("channel_id", channelId)
       .order("sort_order", { ascending: true })
       .order("created_at", { ascending: true });
@@ -104,7 +104,7 @@ loadChannel();
         async () => {
           const { data: updated } = await supabase
             .from("channel_playlist_items")
-            .select("id, youtube_url, youtube_id, title, sort_order, duration_sec")
+            .select("id, youtube_url, youtube_id, title, sort_order, duration_sec, playback_mode")
             .eq("channel_id", channelId)
             .order("sort_order", { ascending: true })
             .order("created_at", { ascending: true });
