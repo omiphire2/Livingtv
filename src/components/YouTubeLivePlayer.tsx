@@ -59,8 +59,10 @@ export default function YouTubeLivePlayer({
   streams: LiveStreamItem[];
   channelName: string;
 }) {
+  const containerRef = useRef<HTMLDivElement | null>(null);
   const hostRef = useRef<HTMLDivElement | null>(null);
   const playerRef = useRef<LiveYTPlayer | null>(null);
+  const [isFullscreen, setIsFullscreen] = useState(false);
   const [selectedIdx, setSelectedIdx] = useState(0);
   const [muted, setMuted] = useState(true);
 
@@ -134,6 +136,20 @@ export default function YouTubeLivePlayer({
     };
   }, [active?.youtube_id]);
 
+  useEffect(() => {
+    const onFsChange = () => {
+      const doc = document as Document & { webkitFullscreenElement?: Element | null };
+      const activeEl = document.fullscreenElement || doc.webkitFullscreenElement || null;
+      setIsFullscreen(activeEl === containerRef.current);
+    };
+    document.addEventListener("fullscreenchange", onFsChange);
+    document.addEventListener("webkitfullscreenchange", onFsChange);
+    return () => {
+      document.removeEventListener("fullscreenchange", onFsChange);
+      document.removeEventListener("webkitfullscreenchange", onFsChange);
+    };
+  }, []);
+
   if (!active) return null;
 
   const toggleMute = () => {
@@ -149,8 +165,36 @@ export default function YouTubeLivePlayer({
     }
   };
 
+  const toggleFullscreen = async () => {
+    const el = containerRef.current as (HTMLDivElement & {
+      webkitRequestFullscreen?: () => Promise<void> | void;
+    }) | null;
+    const doc = document as Document & {
+      webkitFullscreenElement?: Element | null;
+      webkitExitFullscreen?: () => Promise<void> | void;
+    };
+    if (!el) return;
+
+    try {
+      const isFs = Boolean(document.fullscreenElement || doc.webkitFullscreenElement);
+      if (isFs) {
+        if (document.exitFullscreen) {
+          await document.exitFullscreen();
+        } else if (doc.webkitExitFullscreen) {
+          await doc.webkitExitFullscreen();
+        }
+      } else if (el.requestFullscreen) {
+        await el.requestFullscreen();
+      } else if (el.webkitRequestFullscreen) {
+        await el.webkitRequestFullscreen();
+      }
+    } catch {
+      // Ignore rejected fullscreen requests (e.g., restricted embed/browser policy)
+    }
+  };
+
   return (
-    <div className="relative w-full h-full bg-black flex flex-col">
+    <div ref={containerRef} className="relative w-full h-full bg-black flex flex-col">
       <div className="flex items-center justify-between gap-2 px-3 py-1.5 bg-zinc-950/90 border-b border-zinc-800 text-xs">
         <div className="flex items-center gap-2 min-w-0">
           <span className="px-2 py-0.5 rounded bg-red-600 text-white text-[10px] font-bold uppercase tracking-wider">
@@ -174,6 +218,13 @@ export default function YouTubeLivePlayer({
             className="px-2 py-0.5 rounded bg-zinc-800 text-zinc-100 text-[11px] hover:bg-zinc-700"
           >
             {muted ? "Unmute" : "Mute"}
+          </button>
+          <button
+            type="button"
+            onClick={toggleFullscreen}
+            className="px-2 py-0.5 rounded bg-zinc-800 text-zinc-100 text-[11px] hover:bg-zinc-700"
+          >
+            {isFullscreen ? "Exit Fullscreen" : "Fullscreen"}
           </button>
         </div>
       </div>

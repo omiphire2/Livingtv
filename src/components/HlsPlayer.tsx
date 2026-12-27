@@ -1,7 +1,7 @@
 "use client";
 import { AdItem } from "@/lib/types";
 
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useState, useRef } from "react";
 import Hls from "hls.js";
 
 interface HlsPlayerProps {
@@ -17,6 +17,9 @@ interface HlsPlayerProps {
 
 export default function HlsPlayer({ streamUrl, posterUrl }: HlsPlayerProps) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
+  const playerBoxRef = useRef<HTMLDivElement | null>(null);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const [pseudoFullscreen, setPseudoFullscreen] = useState(false);
 
   useEffect(() => {
     const video = videoRef.current;
@@ -98,7 +101,77 @@ export default function HlsPlayer({ streamUrl, posterUrl }: HlsPlayerProps) {
       video.addEventListener("loadedmetadata", handleLoadedMetadata);
     }
 
+  
+  useEffect(() => {
+    const syncFs = () => {
+      const doc = document as Document & { webkitFullscreenElement?: Element | null };
+      const active = document.fullscreenElement || doc.webkitFullscreenElement || null;
+      setIsFullscreen(active === playerBoxRef.current);
+      if (active) setPseudoFullscreen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setPseudoFullscreen(false);
+    };
+    document.addEventListener("fullscreenchange", syncFs);
+    document.addEventListener("webkitfullscreenchange", syncFs);
+    window.addEventListener("keydown", onKey);
     return () => {
+      document.removeEventListener("fullscreenchange", syncFs);
+      document.removeEventListener("webkitfullscreenchange", syncFs);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, []);
+
+  const toggleFullscreen = async () => {
+    const box = playerBoxRef.current as (HTMLDivElement & {
+      webkitRequestFullscreen?: () => Promise<void> | void;
+    }) | null;
+    const vid = videoRef.current as (HTMLVideoElement & {
+      webkitEnterFullscreen?: () => void;
+    }) | null;
+    const doc = document as Document & {
+      webkitFullscreenElement?: Element | null;
+      webkitExitFullscreen?: () => Promise<void> | void;
+    };
+
+    const nativeActive = Boolean(document.fullscreenElement || doc.webkitFullscreenElement);
+    if (nativeActive) {
+      try {
+        if (document.exitFullscreen) await document.exitFullscreen();
+        else if (doc.webkitExitFullscreen) await doc.webkitExitFullscreen();
+      } catch {}
+      setIsFullscreen(false);
+      setPseudoFullscreen(false);
+      return;
+    }
+
+    if (pseudoFullscreen) {
+      setPseudoFullscreen(false);
+      return;
+    }
+
+    if (box?.requestFullscreen) {
+      try {
+        await box.requestFullscreen();
+        return;
+      } catch {}
+    }
+    if (box?.webkitRequestFullscreen) {
+      try {
+        await box.webkitRequestFullscreen();
+        return;
+      } catch {}
+    }
+    if (vid?.webkitEnterFullscreen) {
+      try {
+        vid.webkitEnterFullscreen();
+        return;
+      } catch {}
+    }
+    setPseudoFullscreen(true);
+  };
+
+  return () => {
       cancelled = true;
       video.removeEventListener("error", handleVideoError);
       video.removeEventListener("loadedmetadata", handleLoadedMetadata);
