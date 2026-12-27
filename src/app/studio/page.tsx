@@ -3,6 +3,7 @@
 import SupportChatPanel from "@/components/SupportChatPanel";
 
 import StudioYouTubePlaylist from "@/components/StudioYouTubePlaylist";
+import StudioLiveStreams from "@/components/StudioLiveStreams";
 
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
@@ -252,7 +253,7 @@ export default function StreamerStudioPage() {
   );
 
   useEffect(() => {
-    supabase.auth.getUser().then(({ data }) => {
+    supabase.auth.getUser().then(({ data }: { data: { user: { id: string; email?: string } | null } }) => {
       if (data.user) {
         setUserId(data.user.id);
         loadStudioData(data.user.id);
@@ -1317,7 +1318,8 @@ export default function StreamerStudioPage() {
             {/* vMix / OBS Stream Credentials */}
             {channel && (
               <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-5 space-y-3">
-                <StudioYouTubePlaylist channelId={channel.id} channelName={channel.channel_name} />
+                {channel && <StudioLiveStreams channelId={channel.id} channelName={channel.channel_name} />}
+              <StudioYouTubePlaylist channelId={channel.id} channelName={channel.channel_name} />
 
             <h3 className="font-semibold text-white">vMix & OBS Broadcast Settings</h3>
                 <p className="text-xs text-zinc-400">

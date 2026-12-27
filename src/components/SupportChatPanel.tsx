@@ -193,7 +193,7 @@ export default function SupportChatPanel({
       .on(
         "postgres_changes",
         { event: "INSERT", schema: "public", table: "support_messages" },
-        (payload) => {
+        (payload: { eventType?: string; new: unknown; old: unknown }) => {
           const incoming = payload.new as SupportMessage;
           if (mode === "viewer" && incoming.chat_type === "viewer_group") {
             setMessages((prev) =>

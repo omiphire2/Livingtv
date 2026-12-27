@@ -9,6 +9,7 @@ import { createClient } from "@/lib/supabase/client";
 import { AdItem, Channel } from "@/lib/types";
 import HlsPlayer from "@/components/HlsPlayer";
 import YouTubePlaylistPlayer, { PlaylistProgramItem } from "@/components/YouTubePlaylistPlayer";
+import YouTubeLivePlayer, { LiveStreamItem } from "@/components/YouTubeLivePlayer";
 import AdCodeSlot from "@/components/AdCodeSlot";
 import LiveComments from "@/components/LiveComments";
 import StreamingAuthModal from "@/components/StreamingAuthModal";
@@ -32,17 +33,31 @@ const [ads, setAds] = useState<AdItem[]>([]);
 const [baseHlsUrl, setBaseHlsUrl] = useState<string>("");
 const [logoUrl, setLogoUrl] = useState<string>("");
 const [programs, setPrograms] = useState<UpcomingProgram[]>([]);
+  const [liveStreams, setLiveStreams] = useState<LiveStreamItem[]>([]);
   const [playlistItems, setPlaylistItems] = useState<PlaylistProgramItem[]>([]);
 const [user, setUser] = useState<{ id: string; email?: string } | null>(null);
 const [authModalOpen, setAuthModalOpen] = useState(false);
 
 useEffect(() => {
-    void supabase.auth.getUser().then(({ data }) => setUserId(data.user?.id ?? null));
-supabase.auth.getUser().then(({ data }) => {
-  if (data.user) {
-    setUser({ id: data.user.id, email: data.user.email });
-  }
-});
+  let active = true;
+  void supabase.auth.getUser().then(({ data }: { data: { user: { id: string; email?: string } | null } }) => {
+    if (!active) return;
+    const currentUser = data.user ?? null;
+    setUserId(currentUser?.id ?? null);
+    setUser(currentUser ? { id: currentUser.id, email: currentUser.email } : null);
+  });
+
+  const { data: authListener } = supabase.auth.onAuthStateChange((_event: string, session: { user?: { id: string; email?: string } | null } | null) => {
+    if (!active) return;
+    const currentUser = session?.user ?? null;
+    setUserId(currentUser?.id ?? null);
+    setUser(currentUser ? { id: currentUser.id, email: currentUser.email } : null);
+  });
+
+  return () => {
+    active = false;
+    authListener.subscription.unsubscribe();
+  };
 }, [supabase]);
 
 useEffect(() => {
@@ -85,6 +100,16 @@ const loadChannel = async () => {
     } else {
       setPlaylistItems([]);
     }
+
+  
+    const { data: liveData } = await supabase
+      .from("channel_live_streams")
+      .select("id, youtube_url, youtube_id, title, sort_order")
+      .eq("channel_id", channelId)
+      .eq("is_active", true)
+      .order("sort_order", { ascending: true })
+      .order("created_at", { ascending: true });
+    if (Array.isArray(liveData)) setLiveStreams(liveData as LiveStreamItem[]);
 
   setLoading(false);
 };
@@ -188,7 +213,9 @@ useEffect(() => {
 
   void syncGlobalLogo();
   const pollId = window.setInterval(() => {
-    void syncGlobalLogo();
+    if (document.visibilityState === "visible") {
+      void syncGlobalLogo();
+    }
   }, 10000);
 
   const onUpdate = () => {
@@ -264,7 +291,9 @@ return (
     ) : (
       <>
         <div className="max-h-[260px] sm:max-h-[340px] overflow-hidden rounded-xl border border-zinc-800 bg-black [&>div]:!aspect-auto [&>div]:!h-[260px] sm:[&>div]:!h-[340px]">
-          {!channel.custom_hls_url && playlistItems.length > 0 ? (
+          {!channel.custom_hls_url && liveStreams.length > 0 ? (
+              <YouTubeLivePlayer streams={liveStreams} channelName={channel.channel_name} />
+            ) : !channel.custom_hls_url && playlistItems.length > 0 ? (
               <YouTubePlaylistPlayer items={playlistItems} channelName={channel.channel_name} playlistStartedAt={(channel as Channel & { playlist_started_at?: string | null }).playlist_started_at} />
             ) : (
               <HlsPlayer

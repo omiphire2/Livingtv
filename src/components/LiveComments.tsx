@@ -92,7 +92,7 @@ const channelSub = supabase
       table: "channel_comments",
       filter: `channel_id=eq.${channelId}`,
     },
-    (payload) => {
+    (payload: { eventType?: string; new: unknown; old: unknown }) => {
       const incoming = payload.new as CommentItem;
       if (isWithin24Hours(incoming.created_at)) {
         setComments((prev) => {
@@ -110,7 +110,7 @@ const channelSub = supabase
       table: "channel_comments",
       filter: `channel_id=eq.${channelId}`,
     },
-    (payload) => {
+    (payload: { eventType?: string; new: unknown; old: unknown }) => {
       const deletedId = (payload.old as { id?: string })?.id;
       if (deletedId) {
         setComments((prev) => prev.filter((item) => item.id !== deletedId));

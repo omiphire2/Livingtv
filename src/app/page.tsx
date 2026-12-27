@@ -62,12 +62,12 @@ useEffect(() => {
     }
   };
 
-  void supabase.auth.getUser().then(({ data }) => {
+  void supabase.auth.getUser().then(({ data }: { data: { user: { id: string; email?: string } | null } }) => {
     if (!active) return;
     applyUser(data.user ? { id: data.user.id, email: data.user.email } : null);
   });
 
-  const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
+  const { data: listener } = supabase.auth.onAuthStateChange((_event: string, session: { user?: { id: string; email?: string } | null } | null) => {
     applyUser(session?.user ? { id: session.user.id, email: session.user.email } : null);
   });
 
@@ -164,7 +164,7 @@ const chSub = supabase
   .on(
     "postgres_changes",
     { event: "*", schema: "public", table: "channels" },
-    (payload) => {
+    (payload: { eventType: string; new: unknown; old: unknown }) => {
       if (payload.eventType === "UPDATE") {
         const updated = payload.new as Channel;
         setChannels((prev) => prev.map((c) => (c.id === updated.id ? updated : c)));
