@@ -264,6 +264,12 @@ export default function YouTubePlaylistPlayer({
         },
       });
     });
+    return () => {
+    cancelled = true;
+    try { playerRef.current?.destroy?.(); } catch {}
+    playerRef.current = null;
+  };
+  }, [items.length > 0, playlistStartedAt]);
 
   
   useEffect(() => {
@@ -288,12 +294,6 @@ export default function YouTubePlaylistPlayer({
     };
   }, []);
 
-  return () => {
-      cancelled = true;
-      try { playerRef.current?.destroy?.(); } catch {}
-      playerRef.current = null;
-    };
-  }, [items.length > 0, playlistStartedAt]);
 
   // Keep viewer locked to the live broadcast clock (prevents rewinding)
   useEffect(() => {
