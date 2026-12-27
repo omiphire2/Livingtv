@@ -207,7 +207,7 @@ export default function YouTubePlaylistPlayer({
     loadYouTubeIframeApi().then(() => {
       if (cancelled || !containerRef.current || !window.YT?.Player) return;
 
-      playerRef.current?.destroy?.();
+      try { playerRef.current?.destroy?.(); } catch {}
       containerRef.current.innerHTML = "";
       const mountNode = document.createElement("div");
       mountNode.className = "w-full h-full";
@@ -290,7 +290,7 @@ export default function YouTubePlaylistPlayer({
 
   return () => {
       cancelled = true;
-      playerRef.current?.destroy?.();
+      try { playerRef.current?.destroy?.(); } catch {}
       playerRef.current = null;
     };
   }, [items.length > 0, playlistStartedAt]);
@@ -326,10 +326,6 @@ export default function YouTubePlaylistPlayer({
     return () => window.clearInterval(timer);
   }, []);
 
-  if (items.length === 0) return null;
-
-  const currentItem = items[activeIndex] || items[0];
-
   useEffect(() => {
     const syncFs = () => {
       const doc = document as Document & { webkitFullscreenElement?: Element | null };
@@ -349,6 +345,10 @@ export default function YouTubePlaylistPlayer({
       window.removeEventListener("keydown", onKey);
     };
   }, []);
+  if (items.length === 0) return null;
+
+  const currentItem = items[activeIndex] || items[0];
+
 
   const toggleFullscreen = async () => {
     const box = playerBoxRef.current as (HTMLDivElement & {

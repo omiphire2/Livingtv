@@ -75,7 +75,7 @@ export default function YouTubeLivePlayer({
 
     ensureYtApi().then(() => {
       if (cancelled || !hostRef.current || !window.YT?.Player) return;
-      playerRef.current?.destroy?.();
+      try { playerRef.current?.destroy?.(); } catch {}
       playerRef.current = null;
 
       hostRef.current.innerHTML = "";
@@ -154,7 +154,7 @@ export default function YouTubeLivePlayer({
   return () => {
       cancelled = true;
       if (retryTimer) window.clearInterval(retryTimer);
-      playerRef.current?.destroy?.();
+      try { playerRef.current?.destroy?.(); } catch {}
       playerRef.current = null;
     };
   }, [active?.youtube_id]);
