@@ -128,7 +128,30 @@ export default function YouTubeLivePlayer({
       playerRef.current = player;
     });
 
+  
+  useEffect(() => {
+    const silence = () => {
+      const p = playerRef.current as {
+        mute?: () => void;
+        pauseVideo?: () => void;
+        stopVideo?: () => void;
+      } | null;
+      p?.mute?.();
+      p?.pauseVideo?.();
+    };
+    const onVis = () => {
+      if (document.hidden) silence();
+    };
+    document.addEventListener("visibilitychange", onVis);
+    window.addEventListener("pagehide", silence);
     return () => {
+      document.removeEventListener("visibilitychange", onVis);
+      window.removeEventListener("pagehide", silence);
+      silence();
+    };
+  }, []);
+
+  return () => {
       cancelled = true;
       if (retryTimer) window.clearInterval(retryTimer);
       playerRef.current?.destroy?.();

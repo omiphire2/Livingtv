@@ -115,7 +115,27 @@ export default function HlsPlayer({ streamUrl, posterUrl }: HlsPlayerProps) {
     document.addEventListener("fullscreenchange", syncFs);
     document.addEventListener("webkitfullscreenchange", syncFs);
     window.addEventListener("keydown", onKey);
+  
+  useEffect(() => {
+    const stopAudio = () => {
+      const v = videoRef.current;
+      if (!v) return;
+      v.muted = true;
+      v.pause();
+    };
+    const onVis = () => {
+      if (document.hidden) stopAudio();
+    };
+    document.addEventListener("visibilitychange", onVis);
+    window.addEventListener("pagehide", stopAudio);
     return () => {
+      document.removeEventListener("visibilitychange", onVis);
+      window.removeEventListener("pagehide", stopAudio);
+      stopAudio();
+    };
+  }, []);
+
+  return () => {
       document.removeEventListener("fullscreenchange", syncFs);
       document.removeEventListener("webkitfullscreenchange", syncFs);
       window.removeEventListener("keydown", onKey);
