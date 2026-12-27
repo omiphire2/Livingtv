@@ -3,7 +3,7 @@
 import SupportChatPanel from "@/components/SupportChatPanel";
 
 import MessageScroller from "@/components/MessageScroller";
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
@@ -16,7 +16,8 @@ import { Tv, Radio, ShieldCheck, LogOut, Sparkles } from "lucide-react";
 
 export default function LivingTvHome() {
 const router = useRouter();
-const supabase = createClient();
+const supabase = useMemo(() => createClient(), []);
+const lastUidRef = useRef<string | null>(null);
 
 const [channels, setChannels] = useState<Channel[]>([]);
 const [ads, setAds] = useState<AdItem[]>([]);
@@ -42,25 +43,38 @@ async (uid: string) => {
 );
 
 useEffect(() => {
-supabase.auth.getUser().then(({ data }) => {
-  if (data.user) {
-    setUser({ id: data.user.id, email: data.user.email });
-    loadUserRole(data.user.id);
-  }
-});
+  let active = true;
 
-const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
-  if (session?.user) {
-    setUser({ id: session.user.id, email: session.user.email });
-    loadUserRole(session.user.id);
-  } else {
-    setUser(null);
-    setIsAdmin(false);
-  }
-});
+  const applyUser = (nextUser: { id: string; email?: string } | null) => {
+    if (!active) return;
+    if (!nextUser) {
+      lastUidRef.current = null;
+      setUser(null);
+      setIsAdmin(false);
+      return;
+    }
+    setUser((prev) =>
+      prev?.id === nextUser.id && prev?.email === nextUser.email ? prev : nextUser
+    );
+    if (lastUidRef.current !== nextUser.id) {
+      lastUidRef.current = nextUser.id;
+      void loadUserRole(nextUser.id);
+    }
+  };
 
+  void supabase.auth.getUser().then(({ data }) => {
+    if (!active) return;
+    applyUser(data.user ? { id: data.user.id, email: data.user.email } : null);
+  });
 
-  return () => listener.subscription.unsubscribe();
+  const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
+    applyUser(session?.user ? { id: session.user.id, email: session.user.email } : null);
+  });
+
+  return () => {
+    active = false;
+    listener.subscription.unsubscribe();
+  };
 }, [supabase, loadUserRole]);
 
 useEffect(() => {
@@ -108,7 +122,8 @@ useEffect(() => {
 }, [supabase]);
 
 useEffect(() => {
-const loadInitial = async () => {
+  let active = true;
+  const loadInitial = async () => {
   const { data: settings } = await supabase
     .from("system_settings")
     .select("base_hls_url, logo_url")
@@ -131,7 +146,7 @@ const loadInitial = async () => {
       if (na !== nb) return na - nb;
       return 0;
     });
-    setChannels(sortedCh);
+    if (active) setChannels(sortedCh);
   }
 
   const { data: adData } = await supabase
