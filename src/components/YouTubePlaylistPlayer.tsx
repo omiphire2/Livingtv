@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
-import { Radio, Volume2, VolumeX } from "lucide-react";
+import { Maximize2, Minimize2, Radio, Volume2, VolumeX } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 
 export interface PlaylistProgramItem {
@@ -132,7 +132,10 @@ export default function YouTubePlaylistPlayer({
   const initialSlot = computeLiveSlot(items, playlistStartedAt);
   const [activeIndex, setActiveIndex] = useState(initialSlot.index);
   const [muted, setMuted] = useState(true);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const [pseudoFullscreen, setPseudoFullscreen] = useState(false);
 
+  const playerBoxRef = useRef<HTMLDivElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const playerRef = useRef<YTPlayerInstance | null>(null);
   const itemsRef = useRef<PlaylistProgramItem[]>(items);
@@ -326,6 +329,66 @@ export default function YouTubePlaylistPlayer({
   if (items.length === 0) return null;
 
   const currentItem = items[activeIndex] || items[0];
+
+  useEffect(() => {
+    const syncFs = () => {
+      const doc = document as Document & { webkitFullscreenElement?: Element | null };
+      const active = document.fullscreenElement || doc.webkitFullscreenElement || null;
+      setIsFullscreen(active === playerBoxRef.current);
+      if (active) setPseudoFullscreen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setPseudoFullscreen(false);
+    };
+    document.addEventListener("fullscreenchange", syncFs);
+    document.addEventListener("webkitfullscreenchange", syncFs);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("fullscreenchange", syncFs);
+      document.removeEventListener("webkitfullscreenchange", syncFs);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, []);
+
+  const toggleFullscreen = async () => {
+    const box = playerBoxRef.current as (HTMLDivElement & {
+      webkitRequestFullscreen?: () => Promise<void> | void;
+    }) | null;
+    const doc = document as Document & {
+      webkitFullscreenElement?: Element | null;
+      webkitExitFullscreen?: () => Promise<void> | void;
+    };
+
+    const nativeActive = Boolean(document.fullscreenElement || doc.webkitFullscreenElement);
+    if (nativeActive) {
+      try {
+        if (document.exitFullscreen) await document.exitFullscreen();
+        else if (doc.webkitExitFullscreen) await doc.webkitExitFullscreen();
+      } catch {}
+      setIsFullscreen(false);
+      setPseudoFullscreen(false);
+      return;
+    }
+
+    if (pseudoFullscreen) {
+      setPseudoFullscreen(false);
+      return;
+    }
+
+    if (box?.requestFullscreen) {
+      try {
+        await box.requestFullscreen();
+        return;
+      } catch {}
+    }
+    if (box?.webkitRequestFullscreen) {
+      try {
+        await box.webkitRequestFullscreen();
+        return;
+      } catch {}
+    }
+    setPseudoFullscreen(true);
+  };
 
   return (
     <div className="relative w-full h-full bg-black flex flex-col select-none">
