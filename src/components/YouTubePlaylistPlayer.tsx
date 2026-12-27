@@ -391,7 +391,7 @@ export default function YouTubePlaylistPlayer({
   };
 
   return (
-    <div className="relative w-full h-full bg-black flex flex-col select-none">
+    <div ref={playerBoxRef} className={`relative w-full h-full bg-black flex flex-col select-none ${pseudoFullscreen ? "fixed inset-0 z-50" : ""}`}>
       <div className="flex items-center justify-between gap-2 px-3 py-1.5 bg-zinc-900/95 border-b border-zinc-800 text-xs">
         <div className="flex items-center gap-2 min-w-0">
           <span className="px-1.5 py-0.5 rounded bg-red-600/25 text-red-400 font-bold text-[10px] uppercase shrink-0 inline-flex items-center gap-1">
@@ -401,7 +401,8 @@ export default function YouTubePlaylistPlayer({
             {currentItem.title || channelName}
           </span>
         </div>
-        <button
+        <div className="flex items-center gap-1.5 shrink-0">
+            <button
           type="button"
           onClick={toggleMute}
           className="px-2 py-1 rounded bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-[11px] inline-flex items-center gap-1 shrink-0"
@@ -410,6 +411,20 @@ export default function YouTubePlaylistPlayer({
           {muted ? <VolumeX className="w-3 h-3 text-amber-400" /> : <Volume2 className="w-3 h-3 text-emerald-400" />}
           {muted ? "Unmute" : "Muted"}
         </button>
+            <button
+              type="button"
+              onClick={toggleFullscreen}
+              className="px-2 py-1 rounded bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-[11px] inline-flex items-center gap-1 shrink-0"
+              title={isFullscreen || pseudoFullscreen ? "Exit fullscreen" : "Enter fullscreen"}
+            >
+              {isFullscreen || pseudoFullscreen ? (
+                <Minimize2 className="w-3 h-3 text-zinc-200" />
+              ) : (
+                <Maximize2 className="w-3 h-3 text-zinc-200" />
+              )}
+              {isFullscreen || pseudoFullscreen ? "Exit" : "Fullscreen"}
+            </button>
+          </div>
       </div>
       <div ref={containerRef} className="w-full flex-1 min-h-0" />
     </div>
