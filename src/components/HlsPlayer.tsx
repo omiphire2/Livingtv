@@ -101,21 +101,39 @@ export default function HlsPlayer({ streamUrl, posterUrl }: HlsPlayerProps) {
       video.addEventListener("loadedmetadata", handleLoadedMetadata);
     }
 
-  
-  useEffect(() => {
-    const syncFs = () => {
-      const doc = document as Document & { webkitFullscreenElement?: Element | null };
-      const active = document.fullscreenElement || doc.webkitFullscreenElement || null;
-      setIsFullscreen(active === playerBoxRef.current);
-      if (active) setPseudoFullscreen(false);
+  return () => {
+      cancelled = true;
+      video.removeEventListener("error", handleVideoError);
+      video.removeEventListener("loadedmetadata", handleLoadedMetadata);
+
+      try {
+        video.pause();
+      } catch {
+        // Ignore pause errors during unmount
+      }
+
+      if (hls) {
+        const instance = hls;
+        hls = null;
+        try {
+          instance.off(Hls.Events.ERROR);
+          instance.stopLoad();
+          instance.detachMedia();
+          instance.destroy();
+        } catch {
+          // Safe teardown when aborting an in-flight media fetch
+        }
+      } else if (video.getAttribute("src")) {
+        try {
+          video.removeAttribute("src");
+          video.load();
+        } catch {
+          // Ignore src reset abort
+        }
+      }
     };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setPseudoFullscreen(false);
-    };
-    document.addEventListener("fullscreenchange", syncFs);
-    document.addEventListener("webkitfullscreenchange", syncFs);
-    window.addEventListener("keydown", onKey);
-  
+  }, [streamUrl]);
+
 
   useEffect(() => {
     const stopAudio = () => {
@@ -136,12 +154,6 @@ export default function HlsPlayer({ streamUrl, posterUrl }: HlsPlayerProps) {
     };
   }, []);
 
-  return () => {
-      document.removeEventListener("fullscreenchange", syncFs);
-      document.removeEventListener("webkitfullscreenchange", syncFs);
-      window.removeEventListener("keydown", onKey);
-    };
-  }, []);
 
   const toggleFullscreen = async () => {
     const box = playerBoxRef.current as (HTMLDivElement & {
@@ -192,38 +204,25 @@ export default function HlsPlayer({ streamUrl, posterUrl }: HlsPlayerProps) {
     setPseudoFullscreen(true);
   };
 
-  return () => {
-      cancelled = true;
-      video.removeEventListener("error", handleVideoError);
-      video.removeEventListener("loadedmetadata", handleLoadedMetadata);
-
-      try {
-        video.pause();
-      } catch {
-        // Ignore pause errors during unmount
-      }
-
-      if (hls) {
-        const instance = hls;
-        hls = null;
-        try {
-          instance.off(Hls.Events.ERROR);
-          instance.stopLoad();
-          instance.detachMedia();
-          instance.destroy();
-        } catch {
-          // Safe teardown when aborting an in-flight media fetch
-        }
-      } else if (video.getAttribute("src")) {
-        try {
-          video.removeAttribute("src");
-          video.load();
-        } catch {
-          // Ignore src reset abort
-        }
-      }
+  useEffect(() => {
+    const syncFs = () => {
+      const doc = document as Document & { webkitFullscreenElement?: Element | null };
+      const active = document.fullscreenElement || doc.webkitFullscreenElement || null;
+      setIsFullscreen(active === playerBoxRef.current);
+      if (active) setPseudoFullscreen(false);
     };
-  }, [streamUrl]);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setPseudoFullscreen(false);
+    };
+    document.addEventListener("fullscreenchange", syncFs);
+    document.addEventListener("webkitfullscreenchange", syncFs);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("fullscreenchange", syncFs);
+      document.removeEventListener("webkitfullscreenchange", syncFs);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, []);
 
   return (
     <video
