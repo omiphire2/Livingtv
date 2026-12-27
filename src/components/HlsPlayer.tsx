@@ -116,6 +116,7 @@ export default function HlsPlayer({ streamUrl, posterUrl }: HlsPlayerProps) {
     document.addEventListener("webkitfullscreenchange", syncFs);
     window.addEventListener("keydown", onKey);
   
+
   useEffect(() => {
     const stopAudio = () => {
       const v = videoRef.current;
