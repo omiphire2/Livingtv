@@ -401,8 +401,7 @@ export default function YouTubePlaylistPlayer({
             {currentItem.title || channelName}
           </span>
         </div>
-        <div className="flex items-center gap-1.5 shrink-0">
-            <button
+                <button
           type="button"
           onClick={toggleMute}
           className="px-2 py-1 rounded bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-[11px] inline-flex items-center gap-1 shrink-0"
@@ -411,20 +410,7 @@ export default function YouTubePlaylistPlayer({
           {muted ? <VolumeX className="w-3 h-3 text-amber-400" /> : <Volume2 className="w-3 h-3 text-emerald-400" />}
           {muted ? "Unmute" : "Muted"}
         </button>
-            <button
-              type="button"
-              onClick={toggleFullscreen}
-              className="px-2 py-1 rounded bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-[11px] inline-flex items-center gap-1 shrink-0"
-              title={isFullscreen || pseudoFullscreen ? "Exit fullscreen" : "Enter fullscreen"}
-            >
-              {isFullscreen || pseudoFullscreen ? (
-                <Minimize2 className="w-3 h-3 text-zinc-200" />
-              ) : (
-                <Maximize2 className="w-3 h-3 text-zinc-200" />
-              )}
-              {isFullscreen || pseudoFullscreen ? "Exit" : "Fullscreen"}
-            </button>
-          </div>
+        
       </div>
       <div ref={containerRef} className="w-full flex-1 min-h-0" />
     </div>
