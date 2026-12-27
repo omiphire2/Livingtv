@@ -8,6 +8,7 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import { AdItem, Channel } from "@/lib/types";
 import HlsPlayer from "@/components/HlsPlayer";
+import WidgetErrorBoundary from "@/components/WidgetErrorBoundary";
 import YouTubePlaylistPlayer, { PlaylistProgramItem } from "@/components/YouTubePlaylistPlayer";
 import YouTubeLivePlayer, { LiveStreamItem } from "@/components/YouTubeLivePlayer";
 import AdCodeSlot from "@/components/AdCodeSlot";
@@ -290,23 +291,26 @@ return (
       </div>
     ) : (
       <>
-        <div className="max-h-[260px] sm:max-h-[340px] overflow-hidden rounded-xl border border-zinc-800 bg-black [&>div]:!aspect-auto [&>div]:!h-[260px] sm:[&>div]:!h-[340px]">
-          {!channel.custom_hls_url && liveStreams.length > 0 ? (
-              <YouTubeLivePlayer streams={liveStreams} channelName={channel.channel_name} />
-            ) : !channel.custom_hls_url && playlistItems.length > 0 ? (
-              <YouTubePlaylistPlayer items={playlistItems} channelName={channel.channel_name} playlistStartedAt={(channel as Channel & { playlist_started_at?: string | null }).playlist_started_at} />
-            ) : (
-              <HlsPlayer
-            streamUrl={streamUrl}
-            channelId={channel.id}
-            viewerId={user?.id}
-            interstitialAds={interstitialAds}
-            bottomBannerAds={bottomBannerAds}
-            pauseAds={pauseAds}
-            onLogImpression={handleLogImpression}
-          />
-            )}
-        </div>
+        <WidgetErrorBoundary fallbackLabel="Stream player encountered an error. Reload or switch channels.">
+                  <div className="max-h-[260px] sm:max-h-[340px] overflow-hidden rounded-xl border border-zinc-800 bg-black [&>div]:!aspect-auto [&>div]:!h-[260px] sm:[&>div]:!h-[340px]">
+                    {!channel.custom_hls_url && liveStreams.length > 0 ? (
+                        <YouTubeLivePlayer key={`yt-live-${channel.id}`} streams={liveStreams} channelName={channel.channel_name} />
+                      ) : !channel.custom_hls_url && playlistItems.length > 0 ? (
+                        <YouTubePlaylistPlayer key={`yt-pl-${channel.id}`} items={playlistItems} channelName={channel.channel_name} playlistStartedAt={(channel as Channel & { playlist_started_at?: string | null }).playlist_started_at} />
+                      ) : (
+                        <HlsPlayer
+                            key={`hls-${channel.id}`}
+                      streamUrl={streamUrl}
+                      channelId={channel.id}
+                      viewerId={user?.id}
+                      interstitialAds={interstitialAds}
+                      bottomBannerAds={bottomBannerAds}
+                      pauseAds={pauseAds}
+                      onLogImpression={handleLogImpression}
+                    />
+                      )}
+                  </div>
+        </WidgetErrorBoundary>
 
         <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-3.5 flex flex-wrap items-center justify-between gap-3">
           <div>
